@@ -1,0 +1,37 @@
+{
+  "name": "invoice-to-inventory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LLM agent that turns supplier invoices into human-approved Square inventory updates",
+  "scripts": {
+    "seed:square": "tsx scripts/seed-square.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "invoices": "tsx scripts/generate-invoices.ts",
+    "evals": "tsx scripts/run-evals.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
+    "next": "^16.4.6",
+    "pdfkit": "^0.21.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "square": "^46.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
