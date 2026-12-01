@@ -11,6 +11,8 @@ Built with TypeScript, Next.js, SQLite, the Square sandbox and Claude Sonnet 5.5
 3. **The owner reviews** each proposal: item, current count → new count, confidence and the agent's reasoning. They can approve, edit the quantity, or reject, line by line.
 4. **Only approved lines** are sent to Square's inventory batch-change API.
 
+**[Watch the 85-second demo (demo.mp4)](demo.mp4).** It is a real recording of the app: a handwritten-edit invoice is uploaded, the agent runs, one quantity is edited, three lines are approved and applied to the Square sandbox, and the new counts are read back from Square. The wait for the agent is sped up 4× and labelled. `npm run demo` re-records it (see `scripts/record-demo.ts`).
+
 ![The approval page: three proposed stock updates with confidence and reasoning, and two lines flagged for the owner](docs/approval-page.png)
 
 The approval page for a marked-up delivery invoice (`evals/invoices/14-handwritten-short.jpg`). The agent proposed three lines, including one where a pen correction reduced 3 cases to 2, and flagged two: a refused delivery and an unexplained handwritten quantity increase.
@@ -112,7 +114,7 @@ sqlite3 data/app.db "select step, kind, name, latency_ms, cost_usd from trace_ev
 - Per line the owner can **Approve**, **edit the quantity** then approve, or **Reject**. Decisions can be undone until they are applied.
 - **Apply approved to Square** sends one batch of inventory adjustments. Pending and rejected lines are never sent.
 - Changes are sent as relative adjustments (`+24`), not absolute counts, so a sale that happened between the proposal and the approval is not overwritten.
-- **A line cannot be applied twice.** Rows are claimed atomically (`approved → applying`) before the Square call, and the Square idempotency key is derived from the rows being sent, so a double click or a retry after a timeout is a no-op.
+- **A line cannot be applied twice.** Rows are claimed atomically (`approved → applying`) before the Square call, and the Square idempotency key is derived from the rows being sent, so a double click does nothing and a retry after a timeout cannot add the stock a second time (Square rejects the retry; the lines stay approved with the error shown).
 - If Square rejects the batch, the rows go back to `approved` with the error shown, and nothing is marked applied.
 
 ## Eval results
@@ -235,13 +237,15 @@ Upload any file from `evals/invoices/`, review the proposals, approve some and a
 Other commands:
 
 ```bash
-npm test                          # 70 unit tests, no network or keys needed
+npm test                          # 71 unit tests, no network or keys needed
 npm run typecheck
 npm run evals                     # both sets against the live sandbox catalog (about 80 cents)
 npm run evals -- --set=hard       # one set
 npm run evals -- --trials=3       # repeat each invoice to catch flaky failures
 npm run evals -- --catalog=seed   # use an in-memory copy of the seed catalog
 npm run evals -- --only=14        # one invoice
+
+npm run demo                      # re-record demo.mp4 (app must be running via build + start; writes to the sandbox)
 npm run invoices                  # regenerate the sample invoices
 npm run seed:square -- --dry      # print what the seed would send
 ```

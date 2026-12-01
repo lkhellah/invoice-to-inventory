@@ -41,7 +41,9 @@ export function decide(store: Store, adjustmentId: number, decision: Decision): 
  *  1. claimApproved atomically moves rows approved -> applying, so a second
  *     click or concurrent request finds nothing to send.
  *  2. The Square idempotency key is derived from the rows being sent, so a
- *     retry after a timeout (where Square did apply the change) is a no-op.
+ *     retry after a timeout (where Square did apply the change) cannot add the
+ *     stock a second time. Square rejects the retry, because the request
+ *     timestamp differs; the lines stay approved with that error shown.
  */
 export async function applyApproved(store: Store, catalog: CatalogPort, invoiceId: number): Promise<{ applied: AdjustmentRow[] }> {
   if (!store.getInvoice(invoiceId)) throw new ApprovalError(`Invoice ${invoiceId} not found.`);
@@ -55,8 +57,7 @@ export async function applyApproved(store: Store, catalog: CatalogPort, invoiceI
     quantity: row.approved_quantity ?? row.quantity,
     referenceId: `invoice-${invoiceId}-adj-${row.id}`,
   }));
-  const fingerprint = changes.map((c) => `${c.referenceId}:${c.variationId}:${c.quantity}`).join("|");
-  const idempotencyKey = createHash("sha256").update(fingerprint).digest("hex").slice(0, 40);
+  const idempotencyKey = idempotencyKeyFor(invoiceId, claimed);
 
   try {
     await catalog.addStock(changes, idempotencyKey);
@@ -69,6 +70,16 @@ export async function applyApproved(store: Store, catalog: CatalogPort, invoiceI
   store.markApplied(ids);
   refreshInvoiceStatus(store, invoiceId);
   return { applied: ids.map((id) => store.getAdjustment(id)!) };
+}
+
+/**
+ * Stable for the same rows and quantities. created_at is included because row
+ * ids restart at 1 when the SQLite file is deleted, while Square remembers old
+ * keys: without it, a fresh database could reuse a key Square has already seen.
+ */
+export function idempotencyKeyFor(invoiceId: number, rows: Array<Pick<AdjustmentRow, "id" | "variation_id" | "quantity" | "approved_quantity" | "created_at">>): string {
+  const fingerprint = rows.map((row) => `invoice-${invoiceId}-adj-${row.id}:${row.created_at}:${row.variation_id}:${row.approved_quantity ?? row.quantity}`).join("|");
+  return createHash("sha256").update(fingerprint).digest("hex").slice(0, 40);
 }
 
 /** An invoice is completed once no adjustment is still waiting on the owner or on Square. */

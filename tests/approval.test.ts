@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { executeTool } from "../src/agent/tools";
-import { ApprovalError, applyApproved, decide } from "../src/approval/approval";
+import { ApprovalError, applyApproved, decide, idempotencyKeyFor } from "../src/approval/approval";
 import { line, setup } from "./helpers";
 
 const OAT = "VAR-MLK-OAT-32"; // starts at 10
@@ -112,6 +112,15 @@ describe("applyApproved", () => {
     await applyApproved(store, catalog, invoiceId);
     expect(store.getAdjustment(oat)).toMatchObject({ status: "applied", apply_error: null });
     expect(catalog.counts[OAT]).toBe(34);
+  });
+
+  it("derives a different Square idempotency key after the database is recreated", () => {
+    const row = { id: 1, variation_id: OAT, quantity: 24, approved_quantity: null, created_at: "2026-11-30 10:00:00" };
+    const key = idempotencyKeyFor(1, [row]);
+    expect(idempotencyKeyFor(1, [{ ...row }])).toBe(key);
+    // Same ids and quantity, but the row was created in a new database later.
+    expect(idempotencyKeyFor(1, [{ ...row, created_at: "2026-11-30 10:05:00" }])).not.toBe(key);
+    expect(idempotencyKeyFor(1, [{ ...row, approved_quantity: 23 }])).not.toBe(key);
   });
 
   it("marks the invoice completed when every line is decided and applied", async () => {
