@@ -11,6 +11,10 @@ Built with TypeScript, Next.js, SQLite, the Square sandbox and Claude Sonnet 5.5
 3. **The owner reviews** each proposal: item, current count → new count, confidence and the agent's reasoning. They can approve, edit the quantity, or reject, line by line.
 4. **Only approved lines** are sent to Square's inventory batch-change API.
 
+![The approval page: three proposed stock updates with confidence and reasoning, and two lines flagged for the owner](docs/approval-page.png)
+
+The approval page for a marked-up delivery invoice (`evals/invoices/14-handwritten-short.jpg`). The agent proposed three lines, including one where a pen correction reduced 3 cases to 2, and flagged two: a refused delivery and an unexplained handwritten quantity increase.
+
 ## Architecture
 
 ```mermaid
@@ -262,7 +266,7 @@ npm run seed:square -- --dry      # print what the seed would send
 
 **SQLite and a background promise.** The agent run is started in the request handler and not awaited; the page polls until it finishes. That is fine for a single local process. A deployed version would need a job queue and a hosted database.
 
-## Limitations and next steps
+## Known limitations
 
 - The eval sets are synthetic: 20 generated invoices. The "photos" are rendered pages degraded in software, and the handwriting is a script font, so neither is as hard as the real thing.
 - Three trials per invoice is enough to spot a flaky case, not to put a tight confidence interval on a rate.
