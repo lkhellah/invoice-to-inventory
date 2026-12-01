@@ -11,7 +11,9 @@ Built with TypeScript, Next.js, SQLite, the Square sandbox and Claude Sonnet 5.5
 3. **The owner reviews** each proposal: item, current count → new count, confidence and the agent's reasoning. They can approve, edit the quantity, or reject, line by line.
 4. **Only approved lines** are sent to Square's inventory batch-change API.
 
-**[Watch the 85-second demo (demo.mp4)](demo.mp4).** It is a real recording of the app: a handwritten-edit invoice is uploaded, the agent runs, one quantity is edited, three lines are approved and applied to the Square sandbox, and the new counts are read back from Square. The wait for the agent is sped up 4× and labelled. `npm run demo` re-records it (see `scripts/record-demo.ts`).
+https://github.com/user-attachments/assets/656da815-37ea-4306-ab0d-958784e03fba
+
+The 85-second demo above (also in the repo as [demo.mp4](demo.mp4)) is a real recording of the app: a handwritten-edit invoice is uploaded, the agent runs, one quantity is edited, three lines are approved and applied to the Square sandbox, and the new counts are read back from Square. The wait for the agent is sped up 4× and labelled. `npm run demo` re-records it (see `scripts/record-demo.ts`).
 
 ![The approval page: three proposed stock updates with confidence and reasoning, and two lines flagged for the owner](docs/approval-page.png)
 
